@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>Admin Dashboard</h2>
+
+  <input type="text" id="dept" placeholder="Enter Department">
+  <button onclick="load()">View Present Students</button>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Roll No</th>
+      </tr>
+    </thead>
+    <tbody id="table"></tbody>
+  </table>
+
+</div>
+
+<script>
+function load(){
+  const dept = document.getElementById("dept").value;
+
+  fetch("/admin/present/" + dept)
+  .then(res => res.json())
+  .then(data => {
+    const table = document.getElementById("table");
+    table.innerHTML = "";
+
+    if (data.length === 0) {
+      table.innerHTML = "<tr><td colspan='2'>No students found</td></tr>";
+      return;
+    }
+
+    data.forEach(s => {
+      const row = `
+        <tr>
+          <td>${s.name}</td>
+          <td>${s.rollno}</td>
+        </tr>
+      `;
+      table.innerHTML += row;
+    });
+  });
+}
+</script>
+
+</body>
+</html>

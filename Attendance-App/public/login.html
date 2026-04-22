@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Login</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Student Login</h2>
+
+  <input type="text" id="rollno" placeholder="Enter Roll Number">
+  <input type="password" id="password" placeholder="Enter Password">
+
+  <button onclick="login()">Login</button>
+
+  <div id="error"></div>
+</div>
+
+<script>
+function login() {
+  fetch("/auth/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      rollno: document.getElementById("rollno").value,
+      password: document.getElementById("password").value
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.success) {
+      localStorage.setItem("student", JSON.stringify(data.student));
+      window.location.href = "attendance.html";
+    } else {
+      document.getElementById("error").innerText = "Invalid Roll No or Password";
+    }
+  });
+}
+</script>
+
+</body>
+</html>

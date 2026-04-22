@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Attendance</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2 id="welcome"></h2>
+
+  <p id="todayStatus">Not marked today</p>
+
+  <button id="presentBtn" onclick="mark('Present')">Present</button>
+  <button id="absentBtn" onclick="mark('Absent')">Absent</button>
+
+  <br><br>
+
+  <button onclick="logout()" style="background:red;">Logout</button>
+
+  <div id="message"></div>
+
+</div>
+
+<script>
+
+// 🔐 CHECK LOGIN
+const studentData = localStorage.getItem("student");
+
+if (!studentData) {
+  alert("Please login first");
+  window.location.href = "login.html";
+}
+
+const student = JSON.parse(studentData);
+
+// 👤 SHOW NAME
+document.getElementById("welcome").innerText =
+  "Hello, " + student.name + " (" + student.dept + ")";
+
+// 🚪 LOGOUT
+function logout() {
+  localStorage.removeItem("student");
+  window.location.href = "login.html";
+}
+
+// 🔧 UI HELPERS
+function disableButtons() {
+  document.getElementById("presentBtn").disabled = true;
+  document.getElementById("absentBtn").disabled = true;
+}
+
+function showMessage(text, type) {
+  const msg = document.getElementById("message");
+  msg.innerText = text;
+  msg.className = type;
+}
+
+// 🚀 MARK ATTENDANCE
+function mark(status){
+  fetch("/attendance/mark", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      student_id: student.id,
+      rollno: student.rollno,
+      name: student.name,
+      dept: student.dept,
+      status: status
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+
+    if (!data || !data.message) {
+      showMessage("No response from server", "warning");
+      return;
+    }
+
+    if (data.message.includes("already")) {
+      showMessage("⚠️ Already marked today", "warning");
+      document.getElementById("todayStatus").innerText =
+        "Today's Status: Already Marked";
+    } else {
+      showMessage("✅ Marked successfully", "success");
+      document.getElementById("todayStatus").innerText =
+        "Today's Status: " + status;
+    }
+
+    disableButtons();
+  })
+  .catch(() => {
+    showMessage("Server error", "warning");
+  });
+}
+
+</script>
+
+</body>
+</html>
