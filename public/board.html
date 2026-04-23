@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Kanban Board</title>
+
+  <style>
+    body {
+      font-family: 'Segoe UI';
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      margin: 0;
+      color: #333;
+    }
+
+    h2 {
+      text-align: center;
+      padding: 15px;
+      color: white;
+      margin: 0;
+    }
+
+    .top-bar {
+      text-align: center;
+      margin-bottom: 15px;
+      color: white;
+    }
+
+    input {
+      padding: 10px;
+      margin: 5px;
+      border-radius: 6px;
+      border: none;
+      width: 200px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #00c6ff;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      background: grey;
+      cursor: not-allowed;
+    }
+
+    .board {
+      display: flex;
+      justify-content: space-around;
+      padding: 20px;
+    }
+
+    .column {
+      width: 30%;
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+      min-height: 300px;
+    }
+
+    .task {
+      background: #f1f5f9;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+      transition: 0.2s;
+    }
+
+    .task:hover {
+      transform: scale(1.03);
+      background: #e2e8f0;
+    }
+
+    .done-text {
+      color: green;
+      font-weight: bold;
+    }
+
+    #stats {
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .progress-bar-container {
+      width: 60%;
+      margin: 10px auto;
+      background: #ddd;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 20px;
+      background: #00ff88;
+      width: 0%;
+      text-align: center;
+      color: black;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2 id="projectTitle">🚀 Kanban Board</h2>
+
+<div class="top-bar">
+  <button onclick="goBack()">⬅ Back to Projects</button>
+</div>
+
+<!-- 📊 Dashboard -->
+<div class="top-bar">
+  <h3>📊 Dashboard</h3>
+  <p id="stats">Loading...</p>
+
+  <div class="progress-bar-container">
+    <div class="progress-bar" id="progressBar">0%</div>
+  </div>
+</div>
+
+<!-- Add Task -->
+<div class="top-bar">
+  <input id="title" placeholder="Task title">
+  <input id="desc" placeholder="Description">
+  <button id="addBtn" onclick="addTask()">Add Task</button>
+</div>
+
+<!-- Board -->
+<div class="board">
+
+  <div class="column">
+    <h3>📝 To Do</h3>
+    <div id="todo"></div>
+  </div>
+
+  <div class="column">
+    <h3>⚙️ In Progress</h3>
+    <div id="progress"></div>
+  </div>
+
+  <div class="column">
+    <h3>✅ Done</h3>
+    <div id="done"></div>
+  </div>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+
+const socket = io();
+
+// 🔗 Get projectId
+const params = new URLSearchParams(window.location.search);
+let currentProject = params.get("projectId");
+
+// 🏷 Fetch project name
+fetch("/projects/" + currentProject)
+  .then(res => res.json())
+  .then(data => {
+    if(data.name){
+      document.getElementById("projectTitle").innerText = "🚀 " + data.name;
+    }
+  });
+
+// 🔙 Back
+function goBack(){
+  window.location.href = "index.html";
+}
+
+// 📥 Load tasks
+function loadTasks(){
+
+  document.getElementById("stats").innerText = "Loading...";
+
+  fetch("/tasks/" + currentProject)
+  .then(res => res.json())
+  .then(data => {
+
+    document.getElementById("todo").innerHTML = "";
+    document.getElementById("progress").innerHTML = "";
+    document.getElementById("done").innerHTML = "";
+
+    let total = data.length;
+    let todo = 0, progress = 0, done = 0;
+
+    data.forEach(task => {
+
+      if(task.status === "todo") todo++;
+      else if(task.status === "progress") progress++;
+      else done++;
+
+      const div = document.createElement("div");
+      div.className = "task";
+
+      let buttons = "";
+
+      // 🔒 STRICT FLOW
+      if(task.status === "todo"){
+        buttons = `<button onclick="moveTask('${task._id}','progress')">➡️ Move</button>`;
+      }
+      else if(task.status === "progress"){
+        buttons = `<button onclick="moveTask('${task._id}','done')">✔ Complete</button>`;
+      }
+      else{
+        buttons = `<span class="done-text">✔ Completed</span>`;
+      }
+
+      div.innerHTML = `
+        <b>${task.title}</b><br>
+        ${task.description}<br>
+        ${buttons}
+      `;
+
+      if(task.status === "todo"){
+        document.getElementById("todo").appendChild(div);
+      }
+      else if(task.status === "progress"){
+        document.getElementById("progress").appendChild(div);
+      }
+      else{
+        document.getElementById("done").appendChild(div);
+      }
+
+    });
+
+    // 📭 Empty state
+    if(total === 0){
+      document.getElementById("todo").innerHTML = "<p>No tasks yet 😴</p>";
+    }
+
+    // 📊 Stats
+    let percent = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    document.getElementById("stats").innerHTML = `
+      📊 Total: ${total} |
+      📝 To Do: ${todo} |
+      ⚙️ In Progress: ${progress} |
+      ✅ Done: ${done} |
+      📈 Progress: ${percent}%
+    `;
+
+    document.getElementById("progressBar").style.width = percent + "%";
+    document.getElementById("progressBar").innerText = percent + "%";
+
+  });
+}
+
+// ➕ Add task
+function addTask(){
+
+  const title = document.getElementById("title").value;
+  const desc = document.getElementById("desc").value;
+
+  if(!title || !desc){
+    alert("Please fill all fields!");
+    return;
+  }
+
+  const btn = document.getElementById("addBtn");
+  btn.disabled = true;
+
+  fetch("/tasks/create", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      title,
+      description: desc,
+      projectId: currentProject
+    })
+  })
+  .then(()=>{
+    document.getElementById("title").value = "";
+    document.getElementById("desc").value = "";
+    btn.disabled = false;
+    socket.emit("taskUpdated");
+  });
+}
+
+// 🔄 Move task
+function moveTask(id, status){
+  fetch("/tasks/" + id, {
+    method: "PUT",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({status})
+  })
+  .then(()=>{
+    socket.emit("taskUpdated");
+  });
+}
+
+// 🔥 Real-time
+socket.on("refreshTasks", ()=>{
+  loadTasks();
+});
+
+// 🚀 Auto load
+if(currentProject){
+  loadTasks();
+}
+
+</script>
+
+</body>
+</html>

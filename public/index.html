@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Project Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      width: 350px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+
+    input {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      width: 95%;
+      padding: 10px;
+      margin-top: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #4facfe;
+      color: white;
+      cursor: pointer;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #f5f5f5;
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    li:hover {
+      background: #e0e0e0;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h2>Create Project</h2>
+
+  <input id="name" placeholder="Project Name">
+  <input id="user" placeholder="Your Email">
+  <button onclick="createProject()">Create Project</button>
+
+  <h2>Your Projects</h2>
+
+  <button onclick="loadProjects()">Load Projects</button>
+
+  <ul id="list"></ul>
+
+</div>
+
+<script>
+
+function createProject(){
+  fetch("/projects/create", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      name: document.getElementById("name").value,
+      createdBy: document.getElementById("user").value
+    })
+  })
+  .then(res=>res.json())
+  .then(()=>{
+    document.getElementById("name").value = "";
+    loadProjects();
+  });
+}
+
+function loadProjects(){
+  const user = document.getElementById("user").value;
+
+  fetch("/projects/" + user)
+  .then(res=>res.json())
+  .then(data=>{
+    const list = document.getElementById("list");
+    list.innerHTML = "";
+
+    data.forEach(p => {
+      const li = document.createElement("li");
+
+      li.innerHTML = `<b>${p.name}</b>`;
+      li.onclick = () => {
+        window.location.href = "board.html?projectId=" + p._id;
+      };
+
+      list.appendChild(li);
+    });
+  });
+}
+
+</script>
+
+</body>
+</html>
